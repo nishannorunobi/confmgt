@@ -1,0 +1,26 @@
+# start_custom.yml — mypostgresql_db UP the PLAIN Ansible way: one playbook, no roles, no svcmgt (CONFMGT [7.7]).
+#   Run by ccc/startup/start_custom.sh: docker exec ccc ansible-playbook -i inventories/dev playbooks/start_custom.yml
+#   1. is the container running? (asked even in a dry run — it changes nothing)
+#   2. not running → docker compose up -d in its dockerspace/ (compose project "mypostgresql_db") → changed
+#      running     → skipped → changed=0 (run it again: nothing happens)
+#   Not done here (startup.sh does it): the kms sign-up check · the wait until healthy · svcmgt's state.
+#   The other way down: playbooks/stop_custom.yml (ccc/startup/stop_custom.sh).
+- name: mypostgresql_db — up, plain Ansible
+  hosts: mypostgresql_db                     # dev-pc (inventories/dev/hosts.yml) — reached over SSH from the ccc container
+  gather_facts: false
+  vars:
+    container: mypostgresql_db-container
+    compose_dir: "{{ workspace_root }}/projectspace/platform/mypostgresql_db/dockerspace"
+  tasks:
+    - name: is {{ container }} running?
+      ansible.builtin.command: docker inspect -f {{ '{{' }}.State.Running{{ '}}' }} {{ container }}
+      register: running
+      changed_when: false
+      failed_when: false                     # no container yet → "not running", compose creates it
+      check_mode: false
+
+    - name: docker compose up -d  (only when it is not running)
+      ansible.builtin.command: docker compose up -d
+      args:
+        chdir: "{{ compose_dir }}"
+      when: running.stdout != "true"

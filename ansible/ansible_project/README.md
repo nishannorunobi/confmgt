@@ -27,6 +27,7 @@ inventories/test/hosts.yml   deploy_targets: test-vm          the test VM: git (
 playbooks/machine.yml         [git] → [Docker] → [kms set up] → the workspace is there                  (run again → changed=0)
 playbooks/<project>.yml       ONE block: what it needs first (roles/<project>/meta) → config → its targets up
 playbooks/site.yml            EVERYTHING: machine.yml + every project in projects.yml's order, each role once
+playbooks/start_custom.yml    PLAIN Ansible, no roles: postgres up (docker compose up -d) · stop_custom.yml = down (compose stop) — run by ccc/startup/start_custom.sh · stop_custom.sh, straight into the ccc container (CONFMGT [7.7])
 ```
 Dependencies (roles/<project>/meta/main.yml, hard needs only): mydocs → mypostgresql_db · mycache · mychannels · myodoo →
 mypostgresql_db · every project but workspace → kms. So `mydocs.yml` brings Plane up with all it needs; `kms.yml` only kms.

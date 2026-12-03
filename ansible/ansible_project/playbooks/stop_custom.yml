@@ -1,0 +1,25 @@
+# stop_custom.yml — mypostgresql_db DOWN the PLAIN Ansible way: one playbook, no roles, no svcmgt (CONFMGT [7.7]).
+#   Run by ccc/startup/stop_custom.sh: docker exec ccc ansible-playbook -i inventories/dev playbooks/stop_custom.yml
+#   1. is the container running? (asked even in a dry run — it changes nothing)
+#   2. running → docker compose stop in its dockerspace/ → changed · not running → skipped → changed=0
+#   STOP, not down: the container stays (as the project's own stop.sh) · the database is never touched.
+#   Everything that uses postgres goes down with it (Plane = mydocs, odoo, grafana …) until start_custom.sh.
+- name: mypostgresql_db — down, plain Ansible
+  hosts: mypostgresql_db                     # dev-pc (inventories/dev/hosts.yml) — reached over SSH from the ccc container
+  gather_facts: false
+  vars:
+    container: mypostgresql_db-container
+    compose_dir: "{{ workspace_root }}/projectspace/platform/mypostgresql_db/dockerspace"
+  tasks:
+    - name: is {{ container }} running?
+      ansible.builtin.command: docker inspect -f {{ '{{' }}.State.Running{{ '}}' }} {{ container }}
+      register: running
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: docker compose stop  (only when it is running)
+      ansible.builtin.command: docker compose stop
+      args:
+        chdir: "{{ compose_dir }}"
+      when: running.stdout == "true"
